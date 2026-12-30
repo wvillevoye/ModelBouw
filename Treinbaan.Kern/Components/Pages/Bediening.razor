@@ -1,0 +1,76 @@
+@page "/"
+@implements IDisposable
+@inject Z21Client Z21
+@inject DemoBaan Demo
+@inject InstellingenOpslag Opslag
+@inject Dienstregeling Dienst
+<PageTitle>Seinhuis</PageTitle>
+
+<div class="paneel">
+    <nav class="beeldkeuze" aria-label="Weergave van de baan">
+        <a class="@(In3D ? "" : "gekozen")" aria-current="@(In3D ? null : "true")" href="">Plat</a>
+        <a class="@(In3D ? "gekozen" : "")" aria-current="@(In3D ? "true" : null)" href="?beeld=3d">3D</a>
+    </nav>
+    @if (In3D)
+    {
+        <Baan3D OpUitkomst="Toon" />
+    }
+    else
+    {
+        <Baantekening OpUitkomst="Toon" />
+    }
+    <div class="wegen" role="group" aria-label="Rijwegen">
+        <Rijweg Naam="Station" Uit="Hoofdspoor" Aan="Inhaalspoor" Ids="@(["W1", "W2"])" OpUitkomst="Toon" />
+        <Rijweg Naam="Overloop voor" Uit="Eigen baan" Aan="Wisselen van baan" Ids="@(["W6", "W7"])" OpUitkomst="Toon" />
+        <Rijweg Naam="Overloop achter" Uit="Eigen baan" Aan="Wisselen van baan" Ids="@(["W3", "W4"])" OpUitkomst="Toon" />
+        <Rijweg Naam="Opstelspoor" Uit="Voorbij" Aan="Naar binnen" Ids="@(["W5"])" OpUitkomst="Toon" />
+        <Overweg OpUitkomst="Toon" />
+        @if (Opslag.Huidig.Demo)
+        {
+            <Autoverkeer />
+        }
+    </div>
+</div>
+
+@if (Bericht is { } b)
+{
+    <p class="bericht" role="alert">@b <button @onclick="Sluit">Sluiten</button></p>
+}
+
+<div class="noodrij">
+    @if (Z21.Verbonden && (!Z21.Spanning || Z21.Gestopt))
+    {
+        <button class="weer" @onclick="async () => Toon(await Z21.ZetSpanning(true))">Weer vrijgeven</button>
+    }
+    else
+    {
+        <button class="nood" disabled="@(!Z21.Verbonden)" @onclick="async () => Toon(await Z21.StopAlles())">Alles stoppen</button>
+    }
+    <button class="spanning" disabled="@(!Z21.Verbonden || !Z21.Spanning)" @onclick="async () => Toon(await Z21.ZetSpanning(false))">Railspanning uit</button>
+</div>
+
+<div class="locs">
+    @foreach (var l in Opslag.Huidig.Locs)
+    {
+        <Regelaar @key="l.Adres" Loc="l" OpUitkomst="Toon" />
+    }
+</div>
+
+<div class="paneel onder">
+    <Lichten OpUitkomst="Toon" />
+</div>
+
+@code {
+    /// <summary>In het adres, zodat de keuze blijft staan bij verversen en als bladwijzer.</summary>
+    [SupplyParameterFromQuery] public string? Beeld { get; set; }
+    private bool In3D => Beeld == "3d";
+    private string? _fout;
+    private string? Bericht => Z21.Kortsluiting ? "Kortsluiting op de rails. Kijk of er een trein is ontspoord en geef daarna weer vrij."
+        : _fout ?? (Opslag.Huidig.Demo ? Demo.Melding : null) ?? Dienst.Melding;
+
+    protected override void OnInitialized() { Z21.Gewijzigd += Ververs; Dienst.Gewijzigd += Ververs; }
+    private void Ververs() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Z21.Gewijzigd -= Ververs; Dienst.Gewijzigd -= Ververs; }
+    private void Toon(Result r) => _fout = r.Fout;
+    private void Sluit() { _fout = null; Demo.WisMelding(); Dienst.WisMelding(); }
+}

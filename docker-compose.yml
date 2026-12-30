@@ -1,0 +1,35 @@
+# Starten:   docker compose up -d --build
+# Stoppen:   docker compose down
+# Openen:    http://localhost:8080  (op je telefoon: http://<adres-van-deze-computer>:8080)
+name: seinhuis
+
+services:
+  seinhuis:
+    build: .
+    image: seinhuis:latest
+    container_name: seinhuis
+    ports:
+      # Is 8080 al bezet? Start dan met:  SEINHUIS_POORT=8090 docker compose up -d
+      - "${SEINHUIS_POORT:-8080}:8080"
+    environment:
+      TZ: Europe/Amsterdam
+    volumes:
+      # Hier staan je instellingen; ze blijven bewaard bij een nieuwe versie.
+      - instellingen:/app/data
+    restart: unless-stopped
+    # Extra veilig: de app kan alleen in zijn eigen instellingenmap schrijven.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+volumes:
+  instellingen:

@@ -1,0 +1,197 @@
+@page "/z21"
+@inject InstellingenOpslag Opslag
+@inject AppOmgeving Omgeving
+<PageTitle>Z21 uitleg, Seinhuis</PageTitle>
+
+<article class="pagina uitlegblad">
+    <h1>De Z21: hoe en wat</h1>
+    <p>Voor de Z21 START newGen met multiMAUS uit set 5110015. Lees eerst hoofdstuk 1 tot en met 3; de rest zoek je op als je het nodig hebt.</p>
+    @if (!Omgeving.Mobiel)
+    {
+        <p class="niet-printen"><button class="knop" onclick="window.print()">Printen</button></p>
+    }
+    <nav class="inhoud niet-printen" aria-label="Inhoud">
+        <ol>
+            @foreach (var (id, naam) in Hoofdstukken)
+            {
+                <li><a href="z21#@id">@naam</a></li>
+            }
+        </ol>
+    </nav>
+
+    <h2 id="wat">1. Wat doet de Z21?</h2>
+    <p>De Z21 is de centrale: het kastje tussen het stopcontact en de rails. Hij zet stroom op de rails en stuurt daar opdrachten in mee.
+        In elke loc en elke wisselaandrijving zit een decoder met een eigen nummer: het <strong>adres</strong>. Alleen de decoder met dat adres luistert.
+        Zo rijden twee treinen op dezelfde rails toch apart.</p>
+    <svg class="schema" viewBox="0 0 760 330" role="img" aria-label="Schema: de voeding, de rails en de multiMAUS zitten met een kabel aan de Z21. De telefoon en Seinhuis praten via wifi met de Z21.">
+        <g class="draad"><path d="M190 60H290" /><path d="M190 165H290" /><path d="M380 215V258" /></g>
+        <g class="wifi"><path d="M470 60H570" /><path d="M470 165H570" /></g>
+        <g class="vak"><rect x="20" y="25" width="170" height="70" rx="10" /><rect x="20" y="130" width="170" height="70" rx="10" /><rect x="570" y="25" width="170" height="70" rx="10" /><rect x="570" y="130" width="170" height="70" rx="10" /><rect x="180" y="260" width="400" height="56" rx="10" /></g>
+        <rect class="midden" x="290" y="15" width="180" height="200" rx="12" />
+        <g class="kop"><text x="105" y="56">Voeding</text><text x="105" y="161">multiMAUS</text><text x="655" y="56">Telefoon</text><text x="655" y="161">Seinhuis</text><text x="380" y="284">Rails, treinen en wissels</text></g>
+        <g class="sub"><text x="105" y="77">uit de set</text><text x="105" y="182">draaiknop</text><text x="655" y="77">Z21-app</text><text x="655" y="182">laptop of NAS</text><text x="380" y="304">twee aansluitrails op dezelfde uitgang</text></g>
+        <g class="licht"><text class="groot" x="380" y="112">Z21</text><text x="380" y="136">START newGen</text><text x="380" y="207">Track Out</text></g>
+        <g class="licht links"><text x="300" y="64">DC Power</text><text x="300" y="169">X-BUS</text></g><g class="licht rechts"><text x="460" y="64">wifi</text><text x="460" y="169">wifi</text></g>
+    </svg>
+    <p class="uitleg">Doorgetrokken lijn = kabel. Streepjes = wifi.</p>
+    <ul>
+        <li><strong>DC Power:</strong> de voeding uit de set.</li>
+        <li><strong>Track Out:</strong> de kabel naar de rails, met hoogstens 3 ampère. Een rijdende loc gebruikt ongeveer 0,3 tot 0,6 ampère, dus jouw twee treinen kunnen makkelijk.</li>
+        <li><strong>X-BUS:</strong> de multiMAUS. Voor een tweede regelaar met kabel is een verdeler nodig (Roco 10758).</li>
+        <li><strong>Stopknop</strong> op de achterkant. Zet de Z21 dus zo neer dat je erbij kunt.</li>
+        <li><strong>USB-C</strong> voorop is om iets op te laden. De Z21 zelf krijgt daar geen stroom van.</li>
+    </ul>
+
+    <h2 id="nooit">2. Dit nooit doen</h2>
+    <ul class="let-op">
+        <li><strong>Geen twee systemen tegelijk.</strong> Sluit de oude versterker en trafo uit set 41224 nooit aan op rails waar de Z21 op zit. Roco noemt de oude versterkers 10761 en 10764 met name.</li>
+        <li><strong>Geen aansluitrail met condensator.</strong> Kijk dat na bij de rail uit set 41224.</li>
+        <li><strong>Geen loc zonder decoder</strong> op de rails zetten.</li>
+        <li><strong>Geen andere voeding</strong> dan die van Roco (10850 of 10851).</li>
+        <li><strong>Geen huisjes of lampen op de rails aansluiten.</strong> Die krijgen een eigen adapter van 12 volt.</li>
+        <li>Haal de stekker eruit voordat je draden aansluit.</li>
+    </ul>
+
+    <h2 id="start">3. De eerste keer aansluiten</h2>
+    <ol>
+        <li>Stekker eruit. Leg een klein rondje rails neer, zonder wissels.</li>
+        <li>Steek de kabel van de aansluitrail in <strong>Track Out</strong>.</li>
+        <li>Steek de kabel van de multiMAUS in <strong>X-BUS</strong>.</li>
+        <li>Steek de voeding in <strong>DC Power</strong> en daarna pas in het stopcontact.</li>
+        <li>Zet alleen de BR 132 op de rails. Kies op de multiMAUS adres 3 en draai de knop een klein stukje. De trein rijdt.</li>
+        <li>Komt later de tweede baan erbij? Sluit beide aansluitrails op dezelfde manier aan: links op links en rechts op rechts. Anders krijg je kortsluiting op de overlopen.</li>
+    </ol>
+
+    <h2 id="muis">4. Rijden met de multiMAUS</h2>
+    <table>
+        <thead><tr><th>Wat wil je</th><th>Wat doe je</th></tr></thead>
+        <tbody>
+            <tr><td>Rijden</td><td>Draai de grote knop naar rechts of links. In het midden staat de loc stil.</td></tr>
+            <tr><td>Licht van de loc</td><td>Druk op Licht/OK.</td></tr>
+            <tr><td>Een andere loc kiezen</td><td>Blader met de pijltjes, of typ het adres en druk op OK. Zo wissel je tussen naam en adres: Shift samen met Loc/Wissel.</td></tr>
+            <tr><td>Alles direct stil</td><td>Druk op STOP. De spanning gaat van de rails.</td></tr>
+            <tr><td>Weer verder</td><td>Zet eerst de draaiknop in het midden en druk dan nog een keer op STOP. Anders rijden de treinen meteen door met de oude snelheid.</td></tr>
+            <tr><td>Een wissel omzetten</td><td>Druk op Loc/Wissel, typ het nummer van de wissel. Pijl links is rechtdoor, pijl rechts is afbuigen. Druk weer op Loc/Wissel om verder te rijden.</td></tr>
+        </tbody>
+    </table>
+    <p>Knippert het plaatje van de loc? Dan bedient iemand anders die loc, bijvoorbeeld de telefoon of Seinhuis. Draai aan de knop en je neemt hem over.</p>
+
+    <h2 id="app">5. De Z21-app op je telefoon</h2>
+    <ol>
+        <li>Installeer de app <strong>Z21</strong> (gratis) uit de App Store of Google Play.</li>
+        <li>Kijk achter op de Z21: daar staan de naam van het wifi-netwerk (<strong>Z21-start-XXXX</strong>) en het wachtwoord.</li>
+        <li>Verbind je telefoon met dat netwerk. De melding "geen internet" is normaal.</li>
+        <li>Open de app. Het adres van de Z21 is af fabriek <strong>192.168.0.111</strong>.</li>
+        <li>Voeg je locs toe met naam en adres.</li>
+    </ol>
+
+    <h2 id="loc">6. Een loc een ander adres geven</h2>
+    <p>Nieuwe locs van Roco hebben meestal adres 3. Jouw twee locs dus waarschijnlijk allebei, en dan rijden ze tegelijk. Geef daarom één loc een ander adres.</p>
+    <ol>
+        <li>Haal <strong>alle andere locs van de rails</strong>. Wat erop staat, krijgt allemaal het nieuwe adres.</li>
+        <li>Zet alleen de NS 1983 op de rails.</li>
+        <li>Druk op de multiMAUS op <strong>MENU en 1</strong> tegelijk. Je ziet CV1; dat is het adres.</li>
+        <li>Typ <strong>4</strong> en druk op Licht/OK. In het scherm staat even PROG.</li>
+        <li>Kies adres 4 en probeer of de loc rijdt. Zet dan pas de BR 132 er weer bij.</li>
+    </ol>
+    <p>Doe dit vóórdat je wisselaandrijvingen inbouwt, of op een los stukje rails. In de Z21-app kan het ook.</p>
+
+    <h2 id="wissel">7. Een wissel een adres geven</h2>
+    <p>De aandrijving 42624 krijgt stroom en opdrachten uit de rails. Er zijn geen losse draden naar een schakelaar nodig. Doe ze <strong>één voor één</strong>, het liefst vóór het inbouwen.</p>
+    <ol>
+        <li>Zet de spanning uit, klik de aandrijving onder de wissel en leg de wissel aan de rails.</li>
+        <li>Verbind het <strong>groene draadje</strong> van de aandrijving met de rail. Nu luistert hij naar een nieuw adres.</li>
+        <li>Zet de spanning aan. Druk op de multiMAUS op Loc/Wissel en typ het nummer, bijvoorbeeld 1 voor W1.</li>
+        <li>Druk op beide pijltjes om te bevestigen.</li>
+        <li>Haal het groene draadje weer los. Zet de wissel een paar keer om om te testen en plak er een stickertje op.</li>
+    </ol>
+    <p>Zet W3 en W4 altijd samen om, en ook W6 en W7. In Seinhuis gaat dat vanzelf.</p>
+
+    <h2 id="adressen">8. Jouw adressen</h2>
+    <p>Deze staan nu in Seinhuis. Verander je er een in een decoder, pas hem dan ook aan bij <a href="instellingen">Instellingen</a>.</p>
+    <table class="adressen">
+        <thead><tr><th>Wat</th><th>Adres</th></tr></thead>
+        <tbody>
+            @foreach (var l in Opslag.Huidig.Locs)
+            {
+                <tr><td>Loc @l.Naam</td><td>@l.Adres</td></tr>
+            }
+            @foreach (var w in Opslag.Huidig.Wissels)
+            {
+                <tr><td>Wissel @w.Id, @w.Naam</td><td>@w.Adres</td></tr>
+            }
+            @foreach (var s in Opslag.Huidig.Schakelaars)
+            {
+                <tr><td>@(s.Id == Instellingen.OverwegId ? s.Naam : $"Licht {s.Id}, {s.Naam}") (later, met schakeldecoder)</td><td>@s.Adres</td></tr>
+            }
+        </tbody>
+    </table>
+    <p class="uitleg">Locs en wissels hebben elk hun eigen rij nummers. Loc 3 en wissel 3 mogen dus naast elkaar bestaan.</p>
+
+    <h2 id="seinhuis">9. Seinhuis met de Z21 verbinden</h2>
+    <p>Seinhuis en de Z21 moeten in hetzelfde netwerk zitten. Dat kan op twee manieren.</p>
+    <h3>A. Laptop op de wifi van de Z21 (het makkelijkst om te testen)</h3>
+    <ol>
+        <li>Start Seinhuis op je laptop en verbind de laptop met <strong>Z21-start-XXXX</strong>.</li>
+        <li>Ga naar <a href="instellingen">Instellingen</a>, zet de demo uit en vul 192.168.0.111 in. Kies Bewaren.</li>
+        <li>Bovenaan staat nu "Verbonden met Z21". De laptop heeft zolang geen internet via wifi.</li>
+    </ol>
+    <h3>B. De Z21 in je eigen netwerk (nodig voor de NAS)</h3>
+    <p>De NAS zit met een kabel aan je router en kan de eigen wifi van de Z21 niet zien. Zet de Z21 daarom in je thuisnetwerk.</p>
+    <ol>
+        <li>Verbind je laptop of telefoon met de wifi van de Z21 en open <strong>http://192.168.0.111</strong> in de browser.</li>
+        <li>Schrijf op hoe alles nu staat, of maak een foto van het scherm.</li>
+        <li>Zet de Z21 bij de wifi-instellingen van <strong>host</strong> op <strong>client</strong>. Kies je eigen wifi en vul het wachtwoord in.</li>
+        <li>Verbind je laptop weer met je eigen wifi. Zoek in je router op welk IP-adres de Z21 heeft gekregen. Laat de router dat adres vasthouden, anders verandert het.</li>
+        <li>Vul dat adres in bij <a href="instellingen">Instellingen</a> in Seinhuis, zet de demo uit en kies Bewaren. Gebruik het ook in de Z21-app.</li>
+    </ol>
+    <p>Kun je de Z21 daarna nergens meer vinden? Zet hem terug naar de fabrieksinstellingen; zie hoofdstuk 11.</p>
+    <p class="let-op">Laat maar één Seinhuis tegelijk de echte Z21 bedienen: de laptop óf de NAS. Rijd de eerste keer langzaam, met je hand bij STOP.</p>
+
+    <h2 id="gewoon">10. Aan en uit</h2>
+    <ul>
+        <li><strong>Aan:</strong> kijk of alle treinen goed op de rails staan, steek dan de stekker van de Z21 erin.</li>
+        <li><strong>Uit:</strong> zet alle locs stil, daarna de stekker eruit.</li>
+        <li><strong>"Alles stoppen" in Seinhuis:</strong> de treinen staan direct stil, er blijft spanning op de rails.</li>
+        <li><strong>"Railspanning uit" in Seinhuis, of STOP op de multiMAUS:</strong> ook de spanning is weg. Doe dit als je iets op de baan moet pakken.</li>
+        <li>Laat treinen nooit rijden als er niemand bij is.</li>
+    </ul>
+
+    <h2 id="storing">11. Er werkt iets niet</h2>
+    <table>
+        <thead><tr><th>Wat zie je</th><th>Wat kun je doen</th></tr></thead>
+        <tbody>
+            <tr><td>Niets rijdt</td><td>Staat STOP nog aan? Druk nog een keer op STOP, of kies "Weer vrijgeven" in Seinhuis. Kijk ook de kabel in Track Out na.</td></tr>
+            <tr><td>Een loc doet niets</td><td>Klopt het adres? Zet alleen die loc op de rails en probeer adres 3.</td></tr>
+            <tr><td>Twee locs rijden tegelijk</td><td>Ze hebben hetzelfde adres. Zie hoofdstuk 6.</td></tr>
+            <tr><td>Kortsluiting</td><td>Kijk of er een trein is ontspoord, of er iets van metaal op de rails ligt en of een wissel half staat. Gebeurt het alleen op een overloop? Dan zit een aansluitrail andersom.</td></tr>
+            <tr><td>Loc hapert</td><td>Maak de rails en de wielen schoon.</td></tr>
+            <tr><td>Wissel gaat de verkeerde kant op</td><td>Zet "Omgekeerd" aan bij Instellingen in Seinhuis.</td></tr>
+            <tr><td>Alle wissels gaan tegelijk om</td><td>Het groene draadje zat bij meer dan één aandrijving vast. Geef ze opnieuw een adres, één voor één.</td></tr>
+            <tr><td>"Z21 niet gevonden"</td><td>Zit dit apparaat in hetzelfde netwerk als de Z21? Klopt het IP-adres bij Instellingen?</td></tr>
+            <tr><td>Overwegen en licht doen niets</td><td>Daar is eerst een schakeldecoder voor nodig, bijvoorbeeld de Roco 10836.</td></tr>
+            <tr><td>Niets helpt</td><td>Houd de stopknop achter op de Z21 langer dan 8 seconden in, tot het lampje geel knippert. Daarna is alles zoals af fabriek, ook de wifi. De adressen in je locs en wissels blijven gewoon staan.</td></tr>
+        </tbody>
+    </table>
+
+    <h2 id="update">12. Bijwerken</h2>
+    <p>Met het gratis programma <strong>Z21 Suite</strong> van z21.eu geef je de Z21 nieuwe software en zie je hoeveel stroom hij levert. Het werkt op Windows, Mac en Linux, dus ook op Zorin.
+        Het oude programma "Z21 Maintenance Tool" is voor de oudere modellen.</p>
+
+    <h2 id="bronnen">Bronnen</h2>
+    <ul>
+        <li><a href="https://www.z21.eu/media/Kwc_Basic_DownloadTag_Component/201-13713-11211-downloadTag/default/b9fb6115/1789380552/1000001920-viii-2026-web.pdf" target="_blank" rel="noopener">Handleiding Z21 START newGen van Roco</a> (Duits en Engels, augustus 2026)</li>
+        <li><a href="https://z21app.roco.cc/doc/an/1/de/8042624920.pdf" target="_blank" rel="noopener">Handleiding wisselaandrijving 42624</a></li>
+        <li><a href="https://z21app.roco.cc/doc/an/2/de/BA_931405_202579.pdf" target="_blank" rel="noopener">Handleiding multiMAUS</a></li>
+    </ul>
+    <p class="uitleg">Geschreven op 30 december 2026, voordat de Z21 in huis was. Staat er in de handleiding uit de doos iets anders, volg dan die.</p>
+</article>
+
+@code {
+    private static readonly (string Id, string Naam)[] Hoofdstukken =
+    [
+        ("wat", "Wat doet de Z21?"), ("nooit", "Dit nooit doen"), ("start", "De eerste keer aansluiten"), ("muis", "Rijden met de multiMAUS"),
+        ("app", "De Z21-app"), ("loc", "Een loc een ander adres geven"), ("wissel", "Een wissel een adres geven"), ("adressen", "Jouw adressen"),
+        ("seinhuis", "Seinhuis verbinden"), ("gewoon", "Aan en uit"), ("storing", "Er werkt iets niet"), ("update", "Bijwerken")
+    ];
+}

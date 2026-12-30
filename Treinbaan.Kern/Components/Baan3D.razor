@@ -1,0 +1,114 @@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@inject Z21Client Z21
+@inject DemoBaan Demo
+@inject InstellingenOpslag Opslag
+
+<div class="ruimte">
+    <div class="doek" @ref="_doek" role="img" aria-label="Spoorplan in 3D"></div>
+    @if (_fout is not null)
+    {
+        <p class="ruimte-fout" role="alert">@_fout</p>
+    }
+</div>
+<div class="kijk" role="group" aria-label="Beeld in 3D">
+    @foreach (var (id, naam) in Beelden)
+    {
+        <button class="@(_beeld == id ? "gekozen" : "")" aria-pressed="@(_beeld == id ? "true" : "false")" @onclick="() => Kijk(id)">@naam</button>
+    }
+    <label class="vink"><input type="checkbox" checked="@_avond" @onchange="Avond" /> Avond</label>
+    <label class="vink"><input type="checkbox" checked="@_open" @onchange="Berg" /> Door de berg kijken</label>
+</div>
+
+@code {
+    [Parameter] public EventCallback<Result> OpUitkomst { get; set; }
+
+    private ElementReference _doek;
+    private IJSObjectReference? _module, _baan;
+    private DotNetObjectReference<Baan3D>? _zelf;
+    private string _beeld = "overzicht";
+    private string? _fout;
+    private bool _avond, _open, _weg;
+    private int _bezig, _nieuw;
+
+    private IEnumerable<(string Id, string Naam)> Beelden =>
+    [
+        ("overzicht", "Overzicht"), ("station", "Station"), ("stad", "Stad"), ("overweg", "Overweg"), ("tunnel", "Tunnel"), ("berg", "Kopse kant"),
+        // Alleen in de demo is bekend waar de treinen zijn.
+        .. Opslag.Huidig.Demo ? Opslag.Huidig.Locs.Take(2).Select((l, i) => ($"mee{i}", $"Mee met {l.Naam}")) : []
+    ];
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _module = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Treinbaan.Kern/baan3d.js");
+            _zelf = DotNetObjectReference.Create(this);
+            _baan = await _module.InvokeAsync<IJSObjectReference>("start", _doek, Plan(), _zelf);
+            if (_weg) { await DisposeAsync(); return; }
+            Demo.Getikt += Ververs; Z21.Gewijzigd += Ververs;
+            Ververs();
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { _fout = "3D lukt niet in deze browser. Kies Plat om verder te gaan."; StateHasChanged(); }
+    }
+
+    private object Plan() => new
+    {
+        stukken = Baanplan.Stukken.ToDictionary(s => s.Key, s => s.Value.Pad()),
+        weg = Weg.Lijn.Pad(),
+        kruisen = Weg.Kruisen.Select(p => new[] { p.X, p.Y }),
+        lampen = Opslag.Huidig.Lichten.ToDictionary(g => g.Id, g => Weg.Lampen(g.Id).Select(p => new[] { p.X, p.Y })),
+        wissels = Baanplan.Wissels.Select(w => new { id = w.Id, recht = w.Recht, af = w.Af, x = w.Knop.X, y = w.Knop.Y })
+    };
+
+    /// <summary>Hooguit een bericht tegelijk; loopt de browser achter, dan telt alleen de nieuwste stand.</summary>
+    private void Ververs()
+    {
+        Interlocked.Exchange(ref _nieuw, 1);
+        if (Interlocked.CompareExchange(ref _bezig, 1, 0) == 0) _ = InvokeAsync(Stuur);
+    }
+
+    private async Task Stuur()
+    {
+        try
+        {
+            while (!_weg && _baan is { } baan && Interlocked.Exchange(ref _nieuw, 0) == 1)
+                await baan.InvokeVoidAsync("stand", new
+                {
+                    treinen = Demo.Beeld,
+                    autos = Demo.Autos,
+                    wissels = Opslag.Huidig.Wissels.ToDictionary(w => w.Id, Z21.Afbuigend),
+                    lichten = Opslag.Huidig.Lichten.ToDictionary(g => g.Id, g => Z21.Aan(g) == true),
+                    dicht = Z21.Aan(Opslag.Huidig.Overweg) == true
+                });
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or ObjectDisposedException or TaskCanceledException) { }
+        finally { Interlocked.Exchange(ref _bezig, 0); }
+        if (!_weg && Volatile.Read(ref _nieuw) == 1) Ververs();
+    }
+
+    [JSInvokable]
+    public async Task OpWissel(string id)
+    {
+        if (Opslag.Huidig.Wissels.FirstOrDefault(w => w.Id == id) is { } w) await OpUitkomst.InvokeAsync(await Baanplan.ZetOm(Z21, Opslag, w));
+    }
+
+    private async Task Kijk(string id) { _beeld = id; if (_baan is not null) await _baan.InvokeVoidAsync("camera", id); }
+    private async Task Avond(ChangeEventArgs e) { _avond = e.Value is true; if (_baan is not null) await _baan.InvokeVoidAsync("avond", _avond); }
+    private async Task Berg(ChangeEventArgs e) { _open = e.Value is true; if (_baan is not null) await _baan.InvokeVoidAsync("berg", _open); }
+
+    public async ValueTask DisposeAsync()
+    {
+        _weg = true;
+        Demo.Getikt -= Ververs; Z21.Gewijzigd -= Ververs;
+        try
+        {
+            if (_baan is not null) { await _baan.InvokeVoidAsync("stop"); await _baan.DisposeAsync(); _baan = null; }
+            if (_module is not null) { await _module.DisposeAsync(); _module = null; }
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException) { }
+        _zelf?.Dispose();
+    }
+}

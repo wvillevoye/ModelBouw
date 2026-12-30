@@ -1,0 +1,43 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject Z21Client Z21
+@inject InstellingenOpslag Opslag
+@inject AppOmgeving Omgeving
+
+<header class="balk">
+    <a class="naam" href="">Seinhuis</a>
+    <span class="staat @(Z21.Verbonden ? "goed" : "fout")">
+        <i></i>@(Z21.Verbonden ? (Opslag.Huidig.Demo ? "Demo" : "Verbonden met Z21") : (Opslag.Huidig.Demo ? "Demo start" : $"Z21 niet gevonden op {Opslag.Huidig.Z21Adres}"))
+    </span>
+    @if (Z21.Status is { } s)
+    {
+        <span class="meet">@((s.VoedingMv / 1000.0).ToString("0.0")) V</span>
+        <span class="meet">@((s.StroomMa / 1000.0).ToString("0.00")) A</span>
+        <span class="meet">@s.Temperatuur °C</span>
+    }
+    <nav class="menu">
+        @if (!Omgeving.Mobiel)
+        {
+            <NavLink href="bouwboek">Bouwboek</NavLink>
+            <NavLink href="plan">Plan</NavLink>
+            <NavLink href="tunnel">Tunnel</NavLink>
+        }
+        <NavLink href="z21">Z21</NavLink>
+        <NavLink href="instellingen">Instellingen</NavLink>
+    </nav>
+</header>
+<main>@Body</main>
+@if (Gebouwd is not null)
+{
+    <footer class="versie">Versie van @Gebouwd</footer>
+}
+
+@code {
+    /// <summary>Wanneer deze versie is gebouwd; op Android is dat niet bekend.</summary>
+    private static readonly string? Gebouwd = File.Exists(typeof(Kader).Assembly.Location)
+        ? File.GetLastWriteTime(typeof(Kader).Assembly.Location).ToString("d MMMM yyyy, HH:mm", System.Globalization.CultureInfo.GetCultureInfo("nl-NL")) : null;
+
+    protected override void OnInitialized() => Z21.Gewijzigd += Ververs;
+    private void Ververs() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Z21.Gewijzigd -= Ververs;
+}

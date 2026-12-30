@@ -1,0 +1,16 @@
+@implements IDisposable
+@inject DemoBaan Demo
+
+<div class="weg">
+    <span>Auto's (alleen in de demo)</span>
+    <div class="keuze">
+        <button class="@(Demo.AutosRijden ? "gekozen" : "")" aria-pressed="@(Demo.AutosRijden ? "true" : "false")" @onclick="() => Demo.AutosRijden = true">Rijden</button>
+        <button class="@(Demo.AutosRijden ? "" : "gekozen")" aria-pressed="@(Demo.AutosRijden ? "false" : "true")" @onclick="() => Demo.AutosRijden = false">Stilstaan</button>
+    </div>
+</div>
+
+@code {
+    protected override void OnInitialized() => Demo.AutosGewijzigd += Ververs;
+    private void Ververs() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Demo.AutosGewijzigd -= Ververs;
+}

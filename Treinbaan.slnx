@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Treinbaan.Kern/Treinbaan.Kern.csproj" />
+  <Project Path="Treinbaan/Treinbaan.csproj" />
+  <Project Path="Treinbaan.Zelftest/Treinbaan.Zelftest.csproj" />
+</Solution>

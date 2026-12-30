@@ -1,0 +1,29 @@
+@inject Z21Client Z21
+@inject InstellingenOpslag Opslag
+
+<div class="weg lichten" role="group" aria-label="Verlichting">
+    <span>Verlichting</span>
+    <div class="lampen">
+        @foreach (var g in Opslag.Huidig.Lichten)
+        {
+            var aan = Z21.Aan(g) == true;
+            <button class="@(aan ? "gekozen" : "")" aria-pressed="@(aan ? "true" : "false")" disabled="@(!Z21.Verbonden)" @onclick="() => Zet([g], !aan)">@g.Naam</button>
+        }
+        <button class="alles" disabled="@(!Z21.Verbonden)" @onclick="() => Zet(Opslag.Huidig.Lichten, !AllesAan)">@(AllesAan ? "Alles uit" : "Alles aan")</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public EventCallback<Result> OpUitkomst { get; set; }
+    private bool AllesAan => Opslag.Huidig.Lichten.All(g => Z21.Aan(g) == true);
+
+    private async Task Zet(IEnumerable<Schakelaar> groepen, bool aan)
+    {
+        foreach (var g in groepen.ToList())
+        {
+            var r = await Z21.ZetSchakelaar(g, aan);
+            await OpUitkomst.InvokeAsync(r);
+            if (!r.Gelukt) return;
+        }
+    }
+}

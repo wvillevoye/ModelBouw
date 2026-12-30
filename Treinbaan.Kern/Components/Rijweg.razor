@@ -1,0 +1,31 @@
+@inject Z21Client Z21
+@inject InstellingenOpslag Opslag
+
+<div class="weg">
+    <span>@Naam</span>
+    <div class="keuze">
+        <button class="@(Staat(false) ? "gekozen" : "")" aria-pressed="@(Staat(false) ? "true" : "false")" disabled="@(!Z21.Verbonden)" @onclick="() => Zet(false)">@Uit</button>
+        <button class="@(Staat(true) ? "gekozen" : "")" aria-pressed="@(Staat(true) ? "true" : "false")" disabled="@(!Z21.Verbonden)" @onclick="() => Zet(true)">@Aan</button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Naam { get; set; } = "";
+    [Parameter, EditorRequired] public string Uit { get; set; } = "";
+    [Parameter, EditorRequired] public string Aan { get; set; } = "";
+    [Parameter, EditorRequired] public string[] Ids { get; set; } = [];
+    [Parameter] public EventCallback<Result> OpUitkomst { get; set; }
+
+    private IEnumerable<Wissel> Wissels => Opslag.Huidig.Wissels.Where(w => Ids.Contains(w.Id));
+    private bool Staat(bool af) => Wissels.All(w => Z21.Afbuigend(w) == af);
+
+    private async Task Zet(bool af)
+    {
+        foreach (var w in Wissels)
+        {
+            var r = await Z21.ZetWissel(w, af);
+            await OpUitkomst.InvokeAsync(r);
+            if (!r.Gelukt) return;
+        }
+    }
+}

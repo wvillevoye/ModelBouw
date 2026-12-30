@@ -1,0 +1,57 @@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+<PageTitle>@Titel, Seinhuis</PageTitle>
+
+<div class="pagina bouwboek @Klas">
+    <h1>@Titel</h1>
+    @ChildContent
+    <p>
+        <button class="knop" @ref="_knop">Printen</button>
+        <a class="knop" href="@Bestand" target="_blank">Openen als pdf</a>
+        <a class="knop" href="@Bestand" download="@Downloadnaam">Downloaden</a>
+    </p>
+    @if (_staat is not null)
+    {
+        <p class="uitleg" role="status">@_staat</p>
+    }
+    <div @ref="_vak"></div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Titel { get; set; } = "";
+    [Parameter, EditorRequired] public string Bestand { get; set; } = "";
+    [Parameter, EditorRequired] public string Downloadnaam { get; set; } = "";
+    [Parameter] public string? Klas { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private ElementReference _vak, _knop;
+    private IJSObjectReference? _module, _boek;
+    private string? _staat = "De bladen worden geladen...";
+    private bool _weg;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _module = await Js.InvokeAsync<IJSObjectReference>("import", "./pdf.js");
+            _boek = await _module.InvokeAsync<IJSObjectReference>("toon", _vak, Bestand, _knop, Titel);
+            if (_weg) { await DisposeAsync(); return; }
+            _staat = null;
+        }
+        catch (Exception e) when (e is JSDisconnectedException or TaskCanceledException) { return; }
+        catch (JSException) { _staat = "Hier tonen lukt niet. Kies Openen als pdf."; }
+        if (!_weg) StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _weg = true;
+        try
+        {
+            if (_boek is not null) { await _boek.InvokeVoidAsync("stop"); await _boek.DisposeAsync(); _boek = null; }
+            if (_module is not null) { await _module.DisposeAsync(); _module = null; }
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException) { }
+    }
+}

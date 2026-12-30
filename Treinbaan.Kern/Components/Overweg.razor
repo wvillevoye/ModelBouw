@@ -1,0 +1,27 @@
+@inject Z21Client Z21
+@inject DemoBaan Demo
+@inject InstellingenOpslag Opslag
+
+@{ var dicht = Z21.Aan(Opslag.Huidig.Overweg); }
+<div class="weg">
+    <span>Overwegen</span>
+    <div class="keuze overweg">
+        <button class="@(dicht == false ? "gekozen" : "")" aria-pressed="@(dicht == false ? "true" : "false")" disabled="@(!Z21.Verbonden)" @onclick="() => Zet(false)">Open</button>
+        <button class="@(dicht == true ? "gekozen dicht" : "")" aria-pressed="@(dicht == true ? "true" : "false")" disabled="@(!Z21.Verbonden)" @onclick="() => Zet(true)">Dicht</button>
+    </div>
+    @if (Opslag.Huidig.Demo)
+    {
+        <label class="vink"><input type="checkbox" @bind="Demo.OverwegVanzelf" /> Vanzelf (alleen in de demo)</label>
+    }
+</div>
+
+@code {
+    [Parameter] public EventCallback<Result> OpUitkomst { get; set; }
+
+    /// <summary>Zelf bedienen gaat voor: daarna schakelt de demo niet meer vanzelf.</summary>
+    private async Task Zet(bool dicht)
+    {
+        Demo.OverwegVanzelf = false;
+        await OpUitkomst.InvokeAsync(await Z21.ZetSchakelaar(Opslag.Huidig.Overweg, dicht));
+    }
+}

@@ -1,0 +1,49 @@
+@implements IDisposable
+@inject Z21Client Z21
+@inject Dienstregeling Dienst
+@inject InstellingenOpslag Opslag
+
+@{ var d = Loc.Dienst!; var rijdt = Dienst.Rijdt(Loc.Adres); }
+<div class="dienst">
+    <div class="dienstkop">
+        <button class="@(rijdt ? "gekozen" : "")" disabled="@(!Z21.Verbonden)" @onclick="Wissel">@(rijdt ? "Dienst stoppen" : "Dienst starten")</button>
+        <span role="status">@(rijdt ? Dienst.Tekst(Loc.Adres) : "Rijdt en stopt vanzelf")</span>
+    </div>
+    <details>
+        <summary>Dienst instellen</summary>
+        <fieldset class="velden" disabled="@rijdt">
+            <label>Baan<select value="@(d.Binnen ? "binnen" : "buiten")" @onchange="e => { d.Binnen = e.Value?.ToString() == Binnen; Bewaar(); }"><option value="buiten">Buitenbaan</option><option value="binnen">Binnenbaan</option></select></label>
+            <label>Snelheid (%)<input class="nr" type="number" min="15" max="100" @bind="d.Snelheid" @bind:after="Bewaar" /></label>
+            @if (Dienst.OpMelder(d))
+            {
+                <label>Rondes<input class="nr" type="number" min="1" max="50" @bind="d.Rondes" @bind:after="Bewaar" /></label>
+                <label>Remtijd bij 40% (s)<input class="nr" type="number" min="1" max="15" step="0.5" @bind="d.Remtijd" @bind:after="Bewaar" /></label>
+            }
+            else
+            {
+                <label>Rijtijd (s)<input class="nr" type="number" min="5" max="900" @bind="d.Rijtijd" @bind:after="Bewaar" /></label>
+            }
+            <label>Wachttijd (s)<input class="nr" type="number" min="1" max="600" @bind="d.Wachttijd" @bind:after="Bewaar" /></label>
+            @if (Dienst.KanInhalen(d))
+            {
+                <label class="vink"><input type="checkbox" @bind="d.Inhalen" @bind:after="Bewaar" /> Om de beurt over het inhaalspoor</label>
+            }
+        </fieldset>
+        <p class="uitleg">
+            @(Dienst.OpMelder(d) ? "Stopt de trein te vroeg? Maak de remtijd langer." : "Er is geen bezetmelder ingesteld. De trein rijdt dan op tijd en stopt niet op een vaste plek.")
+        </p>
+    </details>
+</div>
+
+@code {
+    private const string Binnen = "binnen";
+    [Parameter, EditorRequired] public Loc Loc { get; set; } = null!;
+    [Parameter] public EventCallback<Result> OpUitkomst { get; set; }
+
+    protected override void OnInitialized() => Dienst.Gewijzigd += Ververs;
+    private void Ververs() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Dienst.Gewijzigd -= Ververs;
+
+    private async Task Wissel() => await OpUitkomst.InvokeAsync(Dienst.Rijdt(Loc.Adres) ? await Dienst.Stop(Loc.Adres) : await Dienst.Start(Loc));
+    private void Bewaar() { Loc.Dienst!.Begrens(); _ = OpUitkomst.InvokeAsync(Opslag.SchrijfWeg()); }
+}

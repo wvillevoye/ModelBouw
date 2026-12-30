@@ -1,0 +1,50 @@
+@page "/plan"
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+<PageTitle>Plan, Seinhuis</PageTitle>
+
+<div class="pagina bouwboek plan">
+    <h1>Plan en bestellijst</h1>
+    <p>
+        <a class="knop" href="plan.xlsx" download="Modelspoorbaan_plan.xlsx">Downloaden als Excel</a>
+    </p>
+    <p class="uitleg">Alleen om te bekijken. Invullen doe je in Excel, in het gedownloade bestand.</p>
+    @if (_staat is not null)
+    {
+        <p class="uitleg" role="status">@_staat</p>
+    }
+    <div @ref="_vak"></div>
+</div>
+
+@code {
+    private ElementReference _vak;
+    private IJSObjectReference? _module, _plan;
+    private string? _staat = "Het plan wordt geladen...";
+    private bool _weg;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _module = await Js.InvokeAsync<IJSObjectReference>("import", "./plan.js");
+            _plan = await _module.InvokeAsync<IJSObjectReference>("toon", _vak, "plan.xlsx");
+            if (_weg) { await DisposeAsync(); return; }
+            _staat = null;
+        }
+        catch (Exception e) when (e is JSDisconnectedException or TaskCanceledException) { return; }
+        catch (JSException) { _staat = "Hier tonen lukt niet. Kies Downloaden als Excel."; }
+        if (!_weg) StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _weg = true;
+        try
+        {
+            if (_plan is not null) { await _plan.InvokeVoidAsync("stop"); await _plan.DisposeAsync(); _plan = null; }
+            if (_module is not null) { await _module.DisposeAsync(); _module = null; }
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or TaskCanceledException) { }
+    }
+}

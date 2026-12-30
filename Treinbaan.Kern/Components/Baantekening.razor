@@ -1,0 +1,96 @@
+@implements IDisposable
+@inject Z21Client Z21
+@inject DemoBaan Demo
+@inject InstellingenOpslag Opslag
+
+<svg class="baan" viewBox="-480 -215 2650 1125" role="group" aria-label="Spoorplan met zeven wissels en twee overwegen">
+    <path class="weg-lijn" d="@Weg.Lijn.Pad()" />
+    <path class="weg-streep" d="@Weg.Lijn.Pad()" />
+    @foreach (var s in Baanplan.Stukken.Values)
+    {
+        <path class="bed" d="@s.Pad()" />
+    }
+    @foreach (var s in Baanplan.Stukken.Values)
+    {
+        <path class="rail" d="@s.Pad()" />
+    }
+    <path class="stoot" d="M1384 36V88" />
+    @foreach (var (id, recht, af, knop) in Baanplan.Wissels)
+    {
+        var w = Opslag.Huidig.Wissels.First(x => x.Id == id);
+        var stand = Z21.Afbuigend(w);
+        <path class="been @(stand == false ? "aan" : "uit")" d="@recht" />
+        <path class="been @(stand == true ? "aan" : "uit")" d="@af" />
+    }
+    @foreach (var (id, x, y) in new[] { (Melder.StationBuiten, 520, 838), (Melder.StationBinnen, 520, 600), (Melder.AchterBinnen, 940, 118) })
+    {
+        var adres = Opslag.Huidig.MelderAdres(id);
+        if (adres > 0)
+        {
+            <g class="melder @(Z21.Bezet(adres) == true ? "bezet" : "")"><circle cx="@x" cy="@y" r="13" /><text x="@(x + 24)" y="@(y + 12)">@id</text></g>
+        }
+    }
+    <text class="plaats" x="805" y="600">Station</text>
+    <text class="plaats klein" x="1408" y="75">Opstelspoor</text>
+    <text class="plaats" x="905" y="320">Stad</text>
+    @foreach (var g in Opslag.Huidig.Lichten.Where(g => Z21.Aan(g) == true))
+    {
+        @foreach (var p in Weg.Lampen(g.Id))
+        {
+            <circle class="lamp" cx="@p.X" cy="@p.Y" r="13" />
+        }
+    }
+    @foreach (var a in Demo.Autos)
+    {
+        <rect class="auto" transform="@F($"translate({a.X:0.0} {a.Y:0.0}) rotate({a.Hoek:0.0})")" x="-28" y="-14" width="56" height="28" rx="8" fill="@a.Kleur" />
+    }
+    @foreach (var v in Demo.Beeld)
+    {
+        <g transform="@F($"translate({v.X:0.0} {v.Y:0.0}) rotate({v.Hoek:0.0})")">
+            <rect x="@F($"{-v.Lengte / 2 + 1:0.#}")" y="-19" width="@F($"{v.Lengte - 2:0.#}")" height="38" rx="@(v.IsLoc ? 9 : 5)" fill="@(v.IsLoc || v.Soort == "gesloten" ? v.Kleur : "#E9E6DC")" stroke="#101A22" stroke-width="4" />
+            @if (!v.IsLoc && v.Soort != "gesloten")
+            {
+                <rect x="@F($"{-v.Lengte / 2 + 1:0.#}")" y="-5" width="@F($"{v.Lengte - 2:0.#}")" height="10" fill="@v.Kleur" />
+            }
+            @if (v.Licht)
+            {
+                <circle cx="@F($"{(v.Lengte / 2 - 8) * (v.Vooruit ? 1 : -1):0.#}")" cy="0" r="13" fill="#FFF6C2" />
+            }
+        </g>
+    }
+    @{ var dicht = Z21.Aan(Opslag.Huidig.Overweg) == true; }
+    @foreach (var p in Weg.Kruisen)
+    {
+        <g class="kruis @(dicht ? "dicht" : "")" transform="@F($"translate({p.X:0} {p.Y:0})")"><path d="M-24 -24L24 24M-24 24L24 -24" /><circle cy="-46" r="15" /></g>
+    }
+    @foreach (var (id, _, _, knop) in Baanplan.Wissels)
+    {
+        var w = Opslag.Huidig.Wissels.First(x => x.Id == id);
+        var stand = Z21.Afbuigend(w);
+        <g class="wisselknop @(stand == true ? "af" : "")" role="button" tabindex="0" aria-label="@($"{id} {w.Naam}, staat {Tekst(stand)}")"
+           transform="@F($"translate({knop.X} {knop.Y})")" @onclick="() => Zet(w)" @onkeydown="e => Toets(e, w)">
+            <rect class="raak" x="-105" y="-52" width="210" height="104" rx="20" />
+            <rect class="vlak" x="-90" y="-36" width="180" height="72" rx="14" />
+            <text x="-48" y="13">@id</text>
+            <path d="@(stand switch { true => "M8 14H28C44 14 48 -12 64 -12H76", false => "M8 0H76", _ => "M30 0H36M48 0H54" })" />
+        </g>
+    }
+</svg>
+
+@code {
+    [Parameter] public EventCallback<Result> OpUitkomst { get; set; }
+
+    protected override void OnInitialized() { Demo.Getikt += Ververs; Z21.Gewijzigd += Ververs; }
+    private void Ververs() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() { Demo.Getikt -= Ververs; Z21.Gewijzigd -= Ververs; }
+
+    private static string F(FormattableString s) => FormattableString.Invariant(s);
+    private static string Tekst(bool? af) => af switch { true => "afbuigend", false => "rechtdoor", _ => "onbekend" };
+
+    private Task Toets(KeyboardEventArgs e, Wissel w) => e.Key is "Enter" or " " ? Zet(w) : Task.CompletedTask;
+
+    private async Task Zet(Wissel w)
+    {
+        await OpUitkomst.InvokeAsync(await Baanplan.ZetOm(Z21, Opslag, w));
+    }
+}

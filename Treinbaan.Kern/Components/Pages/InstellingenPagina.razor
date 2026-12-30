@@ -1,0 +1,129 @@
+@page "/instellingen"
+@inject InstellingenOpslag Opslag
+@inject AppOmgeving Omgeving
+<PageTitle>Instellingen, Seinhuis</PageTitle>
+
+<div class="pagina">
+    <h1>Instellingen</h1>
+    <fieldset>
+        <legend>Verbinding</legend>
+        <label class="vink"><input type="checkbox" @bind="_i.Demo" /> Demo zonder echte Z21</label>
+        @if (!_i.Demo)
+        {
+            <div class="velden">
+                <label>IP-adres van de Z21<input @bind="_i.Z21Adres" inputmode="decimal" /></label>
+                <label>Poort<input type="number" @bind="_i.Poort" /></label>
+            </div>
+            <p class="uitleg">Het IP-adres vind je in de Z21-app of in je router. @(Omgeving.Mobiel ? "Je telefoon" : "De computer met deze app") moet in hetzelfde netwerk zitten.</p>
+        }
+        @if (Omgeving.Mobiel)
+        {
+            <label class="vink"><input type="checkbox" @bind="_i.StopBijAchtergrond" /> Treinen stoppen als de app uit beeld gaat</label>
+        }
+    </fieldset>
+
+    <fieldset>
+        <legend>Rijden</legend>
+        <label class="vink"><input type="checkbox" @bind="_i.Rustig" /> Rustig optrekken en afremmen</label>
+        <div class="velden"><label>Seconden van stilstand naar 100%<input class="nr" type="number" min="1" max="60" step="0.5" @bind="_i.Optrektijd" /></label></div>
+        <p class="uitleg">Remmen gaat twee keer zo snel. Alles stoppen werkt altijd direct.</p>
+    </fieldset>
+
+    <fieldset>
+        <legend>Locs</legend>
+        @foreach (var l in _i.Locs)
+        {
+            <div class="item" @key="l">
+                <div class="velden">
+                    <label>Naam<input @bind="l.Naam" /></label>
+                    <label>Adres<input type="number" @bind="l.Adres" /></label>
+                    <label>Kleur<input type="color" @bind="l.Kleur" /></label>
+                    <label>Uiterlijk in de demo<select @bind="l.Model"><option value="@Loc.Br132">BR 132 met rijtuigen</option><option value="@Loc.Ns1983">NS 1983 met wagens</option><option value="@Loc.Eigen">Eenvoudig</option></select></label>
+                </div>
+                <div class="velden">
+                    @foreach (var f in l.Functies)
+                    {
+                        <span class="functie" @key="f"><input class="nr" type="number" min="0" max="28" aria-label="Functienummer" @bind="f.Nr" /><input aria-label="Functienaam" @bind="f.Naam" /><button @onclick="() => l.Functies.Remove(f)">Weg</button></span>
+                    }
+                    <button @onclick="() => NieuweFunctie(l)">Functie toevoegen</button>
+                </div>
+                @if (_i.Locs.Count > 1)
+                {
+                    <button @onclick="() => _i.Locs.Remove(l)">@l.Naam verwijderen</button>
+                }
+            </div>
+        }
+        <button @onclick="NieuweLoc">Loc toevoegen</button>
+    </fieldset>
+
+    <fieldset>
+        <legend>Wissels</legend>
+        <p class="uitleg">Reageert een wissel precies andersom? Zet dan "Omgekeerd" aan.</p>
+        <table>
+            <thead><tr><th>Wissel</th><th>Adres</th><th>Omgekeerd</th></tr></thead>
+            <tbody>
+                @foreach (var w in _i.Wissels)
+                {
+                    <tr @key="w"><td>@w.Id @w.Naam</td><td><input class="nr" type="number" aria-label="@($"Adres {w.Id}")" @bind="w.Adres" /></td><td><input type="checkbox" aria-label="@($"{w.Id} omgekeerd")" @bind="w.Omgekeerd" /></td></tr>
+                }
+            </tbody>
+        </table>
+    </fieldset>
+
+    <fieldset>
+        <legend>Overwegen en licht</legend>
+        <p class="uitleg">Dit werkt pas als er een schakeldecoder is aangesloten. Werkt aan en uit precies andersom? Zet dan "Omgekeerd" aan.</p>
+        <table>
+            <thead><tr><th>Onderdeel</th><th>Adres</th><th>Omgekeerd</th></tr></thead>
+            <tbody>
+                @foreach (var s in _i.Schakelaars)
+                {
+                    <tr @key="s"><td>@(s.Id == Instellingen.OverwegId ? s.Naam : $"Licht {s.Id} {s.Naam}")</td><td><input class="nr" type="number" aria-label="@($"Adres {s.Naam}")" @bind="s.Adres" /></td><td><input type="checkbox" aria-label="@($"{s.Naam} omgekeerd")" @bind="s.Omgekeerd" /></td></tr>
+                }
+            </tbody>
+        </table>
+    </fieldset>
+
+    <fieldset>
+        <legend>Bezetmelders</legend>
+        <p class="uitleg">Hiermee stopt een dienst op de goede plek. Adres = (nummer van de module - 1) x 8 + nummer van de ingang. Laat 0 staan als de melder er niet is. In de demo doen ze het altijd.</p>
+        <p class="uitleg">Let op: de Z21 START newGen heeft geen R-Bus-aansluiting. Laat daar alles op 0 staan; diensten rijden dan op tijd.</p>
+        <table>
+            <thead><tr><th>Melder</th><th>Adres</th></tr></thead>
+            <tbody>
+                @foreach (var m in _i.Melders)
+                {
+                    <tr @key="m"><td>@m.Id @m.Naam</td><td><input class="nr" type="number" min="0" max="160" aria-label="@($"Adres {m.Naam}")" @bind="m.Adres" /></td></tr>
+                }
+            </tbody>
+        </table>
+    </fieldset>
+
+    <div class="opslaan">
+        <button class="weer" @onclick="Bewaar">Bewaren</button>
+        @if (_uitkomst is { } u)
+        {
+            <span role="status" class="@(u.Gelukt ? "goedtekst" : "fouttekst")">@(u.Gelukt ? "Bewaard. De verbinding is opnieuw gestart." : u.Fout)</span>
+        }
+    </div>
+</div>
+
+@code {
+    private Instellingen _i = null!;
+    private Result? _uitkomst;
+
+    protected override void OnInitialized() => _i = Opslag.Kopie();
+    private static void NieuweFunctie(Loc l)
+    {
+        var nr = l.Functies.Count == 0 ? 0 : l.Functies.Max(f => f.Nr) + 1;
+        l.Functies.Add(new Functie { Nr = nr, Naam = $"F{nr}" });
+    }
+
+    private void NieuweLoc() => _i.Locs.Add(new Loc { Naam = "Nieuwe loc", Omschrijving = "Eigen loc", Adres = _i.Locs.Max(l => l.Adres) + 1, Kleur = "#4C8BC0", Functies = [new Functie { Nr = 0, Naam = "Licht" }] });
+
+    private void Bewaar()
+    {
+        _uitkomst = Opslag.Bewaar(_i);
+        if (_uitkomst.Value.Gelukt) _i = Opslag.Kopie();
+    }
+}

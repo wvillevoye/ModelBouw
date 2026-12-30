@@ -1,0 +1,68 @@
+@inject Z21Client Z21
+@inject InstellingenOpslag Opslag
+@inject Rijder Rijder
+@inject Dienstregeling Dienst
+
+@{ var s = Z21.Loc(Loc.Adres); var procent = (int)Math.Round(s.Stap * 100.0 / Z21Protocol.MaxStap); var doel = Rijder.Doel(Loc.Adres); }
+<section class="loc" style="--loc:@Loc.Kleur;--deel:@((int)Math.Round(doel * 100.0 / Z21Protocol.MaxStap))%" aria-label="@Loc.Naam">
+    <div class="kop">
+        <div><h2>@Loc.Naam</h2><p>@Loc.Omschrijving, adres @Loc.Adres</p></div>
+        <output>@procent<small>%</small></output>
+    </div>
+    <input type="range" min="0" max="@Z21Protocol.MaxStap" value="@doel" aria-label="@($"Snelheid {Loc.Naam}")" @oninput="Schuif" disabled="@Uit" />
+    <div class="rij">
+        <button class="@(s.Vooruit ? "" : "gekozen")" aria-pressed="@(s.Vooruit ? "false" : "true")" disabled="@Uit" @onclick="() => Richting(false)">Achteruit</button>
+        <button class="halt" disabled="@Uit" @onclick="Halt">Stop</button>
+        <button class="@(s.Vooruit ? "gekozen" : "")" aria-pressed="@(s.Vooruit ? "true" : "false")" disabled="@Uit" @onclick="() => Richting(true)">Vooruit</button>
+    </div>
+    @if (Loc.Functies.Count > 0)
+    {
+        <div class="functies">
+            @foreach (var f in Loc.Functies)
+            {
+                var aan = s.Functie(f.Nr);
+                <button class="@(aan ? "gekozen" : "")" aria-pressed="@(aan ? "true" : "false")" disabled="@(!Z21.Verbonden)" @onclick="async () => await OpUitkomst.InvokeAsync(await Z21.ZetFunctie(Loc.Adres, f.Nr, !aan))">@f.Naam</button>
+            }
+        </div>
+    }
+    @if (Loc.Dienst is not null)
+    {
+        <DienstKaart Loc="Loc" OpUitkomst="OpUitkomst" />
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Loc Loc { get; set; } = null!;
+    [Parameter] public EventCallback<Result> OpUitkomst { get; set; }
+
+    private const int DemoStap = 45; // ongeveer 35%
+
+    private bool Uit => !Z21.Verbonden || !Z21.Spanning;
+
+    private Task Schuif(ChangeEventArgs e) => int.TryParse(e.Value?.ToString(), out var stap) ? Stuur(stap, Z21.Loc(Loc.Adres).Vooruit) : Task.CompletedTask;
+
+    /// <summary>
+    /// De Rijder keert altijd om via stilstand. In de demo rijdt een stilstaande trein meteen weg;
+    /// op de echte baan kiest de knop alleen de richting.
+    /// </summary>
+    private Task Richting(bool vooruit)
+    {
+        var s = Z21.Loc(Loc.Adres);
+        if (Opslag.Huidig.Demo && s.Stap == 0) return Stuur(DemoStap, vooruit);
+        return s.Vooruit == vooruit ? Task.CompletedTask : Stuur(0, vooruit);
+    }
+
+    /// <summary>Zelf bedienen gaat voor: daarmee stopt de dienst van deze loc.</summary>
+    private async Task Stuur(int stap, bool vooruit)
+    {
+        await Dienst.Stop(Loc.Adres, remmen: false);
+        await OpUitkomst.InvokeAsync(await Rijder.Zet(Loc.Adres, stap, vooruit));
+    }
+
+    /// <summary>Eerste keer rustig remmen, nog een keer drukken is direct stil.</summary>
+    private async Task Halt()
+    {
+        await Dienst.Stop(Loc.Adres, remmen: false);
+        await OpUitkomst.InvokeAsync(await Rijder.Stop(Loc.Adres));
+    }
+}
