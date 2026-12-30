@@ -6,7 +6,8 @@
 @inject Dienstregeling Dienst
 <PageTitle>Seinhuis</PageTitle>
 
-<div class="paneel">
+<div class="bedien">
+<div class="paneel baanvak">
     <nav class="beeldkeuze" aria-label="Weergave van de baan">
         <a class="@(In3D ? "" : "gekozen")" aria-current="@(In3D ? null : "true")" href="">Plat</a>
         <a class="@(In3D ? "gekozen" : "")" aria-current="@(In3D ? "true" : null)" href="?beeld=3d">3D</a>
@@ -32,6 +33,7 @@
     </div>
 </div>
 
+<div class="zij">
 @if (Bericht is { } b)
 {
     <p class="bericht" role="alert">@b <button @onclick="Sluit">Sluiten</button></p>
@@ -58,6 +60,8 @@
 
 <div class="paneel onder">
     <Lichten OpUitkomst="Toon" />
+</div>
+</div>
 </div>
 
 @code {

@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
+using Treinbaan.Baan;
 
 namespace Treinbaan.Z21;
 
@@ -20,7 +21,14 @@ public sealed class Z21Simulator : IDisposable
 
     public int Poort => ((IPEndPoint)_udp.Client.LocalEndPoint!).Port;
 
-    public Z21Simulator() => _ = Task.Run(Luister);
+    /// <param name="demo">Voor de demo: begin met alle wissels rechtdoor, de overweg open en het licht uit.</param>
+    public Z21Simulator(Instellingen? demo = null)
+    {
+        // Stand 1 of 2 zoals op het netwerk; adressen tellen daar vanaf 0.
+        foreach (var w in demo?.Wissels ?? []) _wissels[w.Adres - 1] = w.Omgekeerd ? 1 : 2;
+        foreach (var s in demo?.Schakelaars ?? []) _wissels[s.Adres - 1] = s.Omgekeerd ? 2 : 1;
+        _ = Task.Run(Luister);
+    }
 
     private async Task Luister()
     {

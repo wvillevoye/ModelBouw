@@ -66,6 +66,7 @@ async Task<bool> Wacht(Func<bool> klaar, int ms = 5000) { for (var i = 0; i < ms
 var rijder = new Rijder(opslag, z); var dienst = new Dienstregeling(opslag, z, rijder, demo);
 await z.StartAsync(default); await demo.StartAsync(default); await rijder.StartAsync(default); await dienst.StartAsync(default);
 Test("Verbindt", await Wacht(() => z.Verbonden && z.Spanning));
+Test("Demo begint met wissels rechtdoor en overweg open", await Wacht(() => opslag.Huidig.Wissels.All(w => z.Afbuigend(w) == false) && z.Aan(opslag.Huidig.Overweg) == false));
 await z.Rijd(3, 60, false);
 Test("Rijden komt terug van de Z21", await Wacht(() => z.Loc(3) is { Stap: 60, Vooruit: false }));
 await z.ZetFunctie(3, 0, true); await z.ZetFunctie(3, 1, true); await z.ZetFunctie(3, 5, true); await z.ZetFunctie(3, 13, true); await z.ZetFunctie(3, 28, true);
@@ -73,7 +74,6 @@ Test("Functies F0, F1, F5, F13, F28", await Wacht(() => z.Loc(3).Functies == (1u
 await z.ZetFunctie(3, 1, false);
 Test("Functie weer uit, rest blijft", await Wacht(() => !z.Loc(3).Functie(1) && z.Loc(3).Functie(5)));
 var w1 = opslag.Huidig.Wissels[0];
-Test("Wisselstand eerst onbekend", z.Afbuigend(w1) is null);
 await z.ZetWissel(w1, true);
 Test("Wissel afbuigend", await Wacht(() => z.Afbuigend(w1) == true));
 w1.Omgekeerd = true;

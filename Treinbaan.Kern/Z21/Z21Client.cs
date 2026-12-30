@@ -113,7 +113,7 @@ public sealed class Z21Client(InstellingenOpslag opslag, ILogger<Z21Client> log)
 
     private async Task Sessie(Instellingen inst, CancellationToken stop)
     {
-        using var simulator = inst.Demo ? new Z21Simulator() : null;
+        using var simulator = inst.Demo ? new Z21Simulator(inst) : null;
         using var udp = new UdpClient(0);
         udp.Connect(simulator is null ? IPAddress.Parse(inst.Z21Adres) : IPAddress.Loopback, simulator?.Poort ?? inst.Poort);
         _udp = udp;
