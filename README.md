@@ -6,7 +6,7 @@ Nodig: .NET 10 SDK, of Visual Studio 2026 met `Treinbaan.slnx`.
 
     dotnet run --project Treinbaan
 
-Of dubbelklik op `start-windows.cmd` (Windows) of start `./start-linux.sh` (Zorin).
+Op Linux (Zorin) kan het ook met `./start-linux.sh`.
 
 Open http://localhost:8080. De app start in de demo: een nagebootste Z21 laat twee treinen over je spoorplan rijden.
 Druk bij een loc op Vooruit of Achteruit, of schuif de snelheid omhoog. Vanuit stilstand rijdt hij in de demo meteen weg;
@@ -29,7 +29,7 @@ Boven het spoorplan kies je Plat of 3D. In 3D zie je de baan met de tunnelberg, 
 ## Bouwboek
 
 Het bouwboek staat in de webapp onder Bouwboek, rechtsboven. Nieuwe versie: vervang `Treinbaan/wwwroot/bouwboek.pdf`
-(zelfde naam) en bouw opnieuw. In de Android-app zit het bouwboek niet.
+(zelfde naam) en bouw opnieuw.
 
 De mallen voor de tunnelberg staan onder Tunnel (`Treinbaan/wwwroot/tunnel.pdf`). Print ze op 100% en meet de controlelijn na.
 
@@ -81,7 +81,9 @@ Er kan een dienst op de buitenbaan en een op de binnenbaan rijden. Zelf bedienen
 - Op de echte baan zet je de wissels zelf goed voordat je start; Seinhuis weigert als ze verkeerd staan.
 - Laat een dienst nooit rijden zonder toezicht. Zet per baan maar een trein neer. De app ziet andere treinen niet.
 - De overwegen bedien je op de echte baan nog steeds zelf.
-- Webapp: een dienst rijdt door als je de browser sluit.
+- Een dienst rijdt door als je de browser sluit.
+- Valt de verbinding met de Z21 weg tijdens een dienst, dan rijdt de trein nog even door. Seinhuis stopt hem zodra de
+  verbinding terug is. Houd dus altijd de multiMAUS bij de hand.
 
 ## Overwegen en licht
 
@@ -122,6 +124,11 @@ Docker installeren op Zorin of Ubuntu (een keer):
 
 Meld je daarna af en weer aan.
 
+Haal het project op (een keer):
+
+    git clone https://github.com/wvillevoye/ModelBouw.git
+    cd ModelBouw
+
 Seinhuis starten, vanuit de map met `docker-compose.yml`:
 
     ./start-docker.sh
@@ -137,44 +144,25 @@ Open http://localhost:8080. Op je telefoon: http://<adres-van-de-computer>:8080
 | Kijken of hij draait | `docker compose ps` |
 | Meldingen bekijken | `docker compose logs -f` |
 | Stoppen | `docker compose down` |
-| Nieuwe versie | nieuwe zip uitpakken over de oude map, dan `./start-docker.sh` |
+| Nieuwe versie | `git pull`, dan `./start-docker.sh` |
 | Andere poort | `SEINHUIS_POORT=8090 ./start-docker.sh` |
 
 - De app start vanzelf mee met de computer.
 - De instellingen staan in het volume `seinhuis_instellingen`. Gebruik geen `docker compose down -v`, want dat wist ze.
+- Is het instellingenbestand onbruikbaar, dan start de app met de standaardwaarden en bewaart een kopie als `instellingen.json.fout`.
 - De Z21 vindt de app via het IP-adres bij Instellingen. Computer en Z21 moeten in hetzelfde netwerk zitten.
 - Lukt openen op je telefoon niet, dan houdt de firewall het misschien tegen: `sudo ufw allow from 192.168.0.0/24 to any port 8080 proto tcp`
   (pas het netwerk aan als jouw adressen anders beginnen).
-
-## Als Android-app
-
-De telefoon praat dan zelf met de Z21; een laptop of Pi is niet nodig.
-
-Nodig: Visual Studio 2026 met het onderdeel ".NET MAUI" (of `dotnet workload install maui-android`).
-
-1. Open `Treinbaan.Android.slnx`.
-2. Zet op je telefoon Ontwikkelaarsopties en USB-foutopsporing aan en sluit hem aan met een kabel.
-3. Kies je telefoon in Visual Studio en druk op Start.
-
-Een los installatiebestand (apk) maken:
-
-    dotnet publish Treinbaan.Mobiel -f net10.0-android -c Release
-
-Zoek daarna in `Treinbaan.Mobiel/bin/Release/net10.0-android` het bestand dat eindigt op `-Signed.apk`.
-
-De app houdt het scherm aan. Gaat hij uit beeld, dan stopt hij de rijdende locs; dat kun je uitzetten bij Instellingen.
-Dat stoppen lukt alleen zolang er verbinding is. Houd dus altijd de multiMAUS bij de hand.
 
 ## Opbouw
 
 - `Treinbaan.Kern`: Z21-verbinding, spoorplan, demo en alle schermen. Hier pas je de app aan.
 - `Treinbaan`: webapp voor laptop of Raspberry Pi.
-- `Treinbaan.Mobiel`: Android-app.
 - `Treinbaan.Zelftest`: controles.
 
 ## Goed om te weten
 
-- Webapp: sluit je de browser, dan rijden de treinen door. Stop ze eerst.
+- Sluit je de browser, dan rijden de treinen door. Stop ze eerst.
 - Met de echte Z21 staan er geen treinen op de tekening. De Z21 weet niet waar een trein is; daarvoor zijn sensoren nodig.
 - De app heeft geen wachtwoord. Gebruik hem alleen in je eigen netwerk en zet hem niet open naar internet.
 - De multiMAUS, de Lokmaus en de Z21-app kun je tegelijk blijven gebruiken; Seinhuis neemt hun standen over.
